@@ -1,0 +1,1180 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<title>Creating a fast and user-friendly car maintenance tracker</title>
+<style>
+:root {
+  --primary: #2563eb;
+  --primary-dark: #1d4ed8;
+  --primary-light: #dbeafe;
+  --danger: #dc2626;
+  --warning: #d97706;
+  --ok: #16a34a;
+  --bg-start: #eef2ff;
+  --bg-end: #f6f7fb;
+  --card: #ffffff;
+  --border: #e2e5ea;
+  --text: #1f2430;
+  --text-light: #6b7280;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --bg-start: #1a1f2e; --bg-end: #12151f; --card: #1c2333;
+    --border: #2c3346; --text: #e7eaf2; --text-light: #9aa3b6;
+    --primary-light: #1e3a6d;
+  }
+}
+:root[data-theme="dark"] {
+  --bg-start: #1a1f2e; --bg-end: #12151f; --card: #1c2333;
+  --border: #2c3346; --text: #e7eaf2; --text-light: #9aa3b6;
+  --primary-light: #1e3a6d;
+}
+* { box-sizing: border-box; }
+body {
+  font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+  background: linear-gradient(180deg, var(--bg-start) 0%, var(--bg-end) 320px);
+  background-attachment: fixed;
+  color: var(--text);
+  margin: 0; padding: 0; min-height: 100%;
+  padding-top: env(safe-area-inset-top, 0px);
+  padding-bottom: env(safe-area-inset-bottom, 0px);
+}
+.preview-banner {
+  background: #fffbeb; color: #92400e; border-bottom: 1px solid #fde68a;
+  padding: 0.6rem 1rem; text-align: center; font-size: 0.85rem;
+}
+header {
+  background: var(--card); border-bottom: 1px solid var(--border);
+  padding: 1rem 2rem; display: flex; align-items: center; justify-content: space-between;
+  flex-wrap: wrap; gap: 1rem; position: sticky; top: 0; z-index: 10;
+  box-shadow: 0 1px 3px rgba(15, 23, 42, 0.05);
+}
+header h1 { margin: 0; font-size: 1.4rem; }
+nav { display: flex; gap: 0.25rem; background: color-mix(in srgb, var(--border) 60%, transparent); padding: 0.25rem; border-radius: 10px; }
+.tab-btn { background: none; border: none; padding: 0.5rem 1.1rem; border-radius: 8px; cursor: pointer; font-weight: 500; color: var(--text-light); transition: background 0.15s, color 0.15s; }
+.tab-btn:hover { color: var(--text); }
+.tab-btn.active { background: var(--primary); color: white; box-shadow: 0 1px 3px rgba(37, 99, 235, 0.35); }
+main { max-width: 1040px; margin: 0 auto; padding: 2rem; }
+.tab { display: none; }
+.tab.active { display: block; }
+.section-header { display: flex; align-items: center; justify-content: space-between; margin-bottom: 1.1rem; flex-wrap: wrap; gap: 0.5rem; }
+.section-header h2 { margin: 0; }
+.card { background: var(--card); border: 1px solid var(--border); border-radius: 14px; padding: 1.25rem; box-shadow: 0 1px 2px rgba(15, 23, 42, 0.04); }
+.card-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: 1.1rem; }
+.vehicle-card { background: var(--card); border: 1px solid var(--border); border-radius: 14px; padding: 1.25rem; cursor: pointer; transition: box-shadow 0.15s, transform 0.15s; box-shadow: 0 1px 2px rgba(15, 23, 42, 0.04); }
+.vehicle-card:hover { box-shadow: 0 8px 20px rgba(37, 99, 235, 0.12); transform: translateY(-3px); border-color: var(--primary-light); }
+.vehicle-card h3 { margin: 0 0 0.25rem; }
+.vehicle-card p { margin: 0.15rem 0; color: var(--text-light); font-size: 0.9rem; }
+.vehicle-card-photo { width: 100%; height: 130px; object-fit: cover; border-radius: 8px; margin-bottom: 0.75rem; background: var(--primary-light); }
+.vehicle-card-photo-placeholder { width: 100%; height: 130px; border-radius: 8px; margin-bottom: 0.75rem; background: var(--primary-light); display: flex; align-items: center; justify-content: center; font-size: 2.2rem; }
+.field-label { display: block; font-size: 0.8rem; color: var(--text-light); margin-bottom: 0.3rem; }
+.detail-header { display: flex; flex-direction: row-reverse; align-items: center; gap: 1.25rem; margin-bottom: 1.5rem; flex-wrap: wrap; background: var(--card); border: 1px solid var(--border); border-radius: 14px; padding: 1.25rem; box-shadow: 0 1px 2px rgba(15, 23, 42, 0.04); }
+.vehicle-photo, .vehicle-photo-placeholder { width: 110px; height: 110px; border-radius: 12px; object-fit: cover; background: var(--primary-light); flex-shrink: 0; border: 1px solid var(--border); }
+.vehicle-photo-placeholder { display: flex; align-items: center; justify-content: center; font-size: 2.5rem; }
+.detail-header-info { flex: 1; min-width: 220px; }
+.form { margin-bottom: 1.25rem; }
+.form input, .form select, .form textarea { width: 100%; padding: 0.6rem 0.75rem; border: 1px solid var(--border); border-radius: 8px; margin-bottom: 0.6rem; font-size: 0.95rem; font-family: inherit; background: var(--card); color: var(--text); }
+.form-row { display: flex; gap: 0.6rem; }
+.form-row > * { flex: 1; }
+.form-actions { display: flex; gap: 0.6rem; }
+.btn-primary, .btn-secondary, .btn-link { border: none; border-radius: 8px; padding: 0.55rem 1rem; cursor: pointer; font-weight: 500; font-size: 0.9rem; transition: background 0.15s, transform 0.1s; }
+.btn-primary { background: var(--primary); color: white; }
+.btn-primary:hover { background: var(--primary-dark); }
+.btn-primary:active { transform: scale(0.98); }
+.btn-primary.small { padding: 0.4rem 0.75rem; font-size: 0.85rem; }
+.btn-secondary { background: color-mix(in srgb, var(--border) 50%, var(--card)); color: var(--text); }
+.btn-secondary:hover { background: var(--border); }
+.btn-secondary.small { padding: 0.4rem 0.75rem; font-size: 0.85rem; }
+.btn-link { background: none; color: var(--primary); padding: 0; margin-bottom: 1rem; font-weight: 600; }
+.btn-link:hover { text-decoration: underline; }
+.hidden { display: none !important; }
+.mileage-badge { background: var(--primary-light); color: var(--primary-dark); padding: 0.3rem 0.7rem; border-radius: 999px; font-weight: 600; font-size: 0.9rem; margin-right: 0.5rem; }
+.detail-columns { display: grid; grid-template-columns: 1fr 1.3fr; gap: 1.5rem; }
+.detail-col { background: var(--card); border: 1px solid var(--border); border-radius: 14px; padding: 1.25rem; box-shadow: 0 1px 2px rgba(15, 23, 42, 0.04); }
+.detail-col h3 { margin-top: 0; }
+.car-info { margin-bottom: 1.25rem; padding-bottom: 1.25rem; border-bottom: 1px solid var(--border); }
+.car-info .section-header { margin-bottom: 0.6rem; }
+.car-info .section-header h3 { margin: 0; }
+.info-list { margin: 0 0 0.8rem; display: grid; grid-template-columns: auto 1fr; gap: 0.35rem 0.9rem; font-size: 0.9rem; }
+.info-list dt { color: var(--text-light); }
+.info-list dd { margin: 0; word-break: break-word; }
+.info-list dd.vin { font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; letter-spacing: 0.03em; }
+.recall-row { display: flex; align-items: center; gap: 0.6rem; flex-wrap: wrap; }
+.recall-msg { font-size: 0.8rem; color: var(--text-light); }
+.btn-secondary:disabled { opacity: 0.5; cursor: not-allowed; }
+
+/* ---- Printable service history (hidden on screen, shown only when printing) ---- */
+#print-view { display: none; }
+#print-view h1 { font-size: 22pt; margin: 0 0 4pt; }
+#print-view .print-sub { color: #444; font-size: 11pt; margin: 0 0 10pt; }
+#print-view .print-info { font-size: 10.5pt; margin: 0 0 14pt; padding: 8pt 10pt; border: 1px solid #bbb; border-radius: 6pt; line-height: 1.5; }
+#print-view .print-info .vin { font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; }
+#print-view h2 { font-size: 13pt; margin: 0 0 4pt; }
+#print-view .print-entry { display: flex; justify-content: space-between; gap: 14pt; padding: 10pt 0; border-top: 1px solid #ccc; break-inside: avoid; page-break-inside: avoid; }
+#print-view .print-entry .task { font-weight: 700; font-size: 12pt; }
+#print-view .print-entry .meta { color: #444; font-size: 10pt; }
+#print-view .print-entry .notes { font-size: 10.5pt; margin-top: 4pt; white-space: pre-wrap; }
+#print-view .print-entry img { width: 2.3in; max-height: 2in; object-fit: cover; border-radius: 4pt; border: 1px solid #ccc; flex: none; }
+#print-view .print-footer { margin-top: 14pt; padding-top: 6pt; border-top: 1px solid #ccc; font-size: 9pt; color: #666; }
+@page { margin: 0.6in; }
+@media print {
+  html, body { background: #fff !important; color: #111 !important; }
+  body > *:not(#print-view):not(script) { display: none !important; }
+  #print-view { display: block; font-family: -apple-system, "Segoe UI", Roboto, Helvetica, Arial, sans-serif; color: #111; background: #fff; }
+}
+@media (max-width: 720px) { .detail-columns { grid-template-columns: 1fr; } }
+.upcoming-item { display: flex; justify-content: space-between; align-items: center; padding: 0.7rem 0.9rem; border-radius: 10px; margin-bottom: 0.5rem; border: 1px solid var(--border); }
+.upcoming-item.status-overdue { background: color-mix(in srgb, var(--danger) 10%, var(--card)); border-color: color-mix(in srgb, var(--danger) 35%, var(--card)); }
+.upcoming-item.status-due_soon { background: color-mix(in srgb, var(--warning) 10%, var(--card)); border-color: color-mix(in srgb, var(--warning) 35%, var(--card)); }
+.upcoming-item.status-ok { background: color-mix(in srgb, var(--ok) 10%, var(--card)); border-color: color-mix(in srgb, var(--ok) 35%, var(--card)); }
+.type-row { display: flex; justify-content: space-between; align-items: center; gap: 0.5rem; padding: 0.4rem 0; border-bottom: 1px solid var(--border); font-size: 0.9rem; }
+.type-row:last-child { border-bottom: none; }
+.type-row .type-meta { color: var(--text-light); font-size: 0.8rem; }
+.type-row .type-actions { display: flex; gap: 0.6rem; white-space: nowrap; }
+.type-row .edit-btn { background: none; border: none; color: var(--primary); cursor: pointer; font-size: 0.9rem; }
+.upcoming-item .name { font-weight: 600; }
+.upcoming-item .meta { font-size: 0.8rem; color: var(--text-light); }
+.status-pill { font-size: 0.75rem; font-weight: 700; padding: 0.2rem 0.5rem; border-radius: 999px; text-transform: uppercase; }
+.status-overdue .status-pill { background: var(--danger); color: white; }
+.status-due_soon .status-pill { background: var(--warning); color: white; }
+.status-ok .status-pill { background: var(--ok); color: white; }
+.history-item { border-bottom: 1px solid var(--border); padding: 0.7rem 0.2rem; display: flex; justify-content: space-between; align-items: flex-start; }
+.history-item .info { flex: 1; }
+.history-item .task { font-weight: 600; }
+.history-item .meta { font-size: 0.8rem; color: var(--text-light); }
+.history-item .notes { font-size: 0.85rem; margin-top: 0.2rem; }
+.delete-btn { background: none; border: none; color: var(--text-light); cursor: pointer; font-size: 0.9rem; }
+.delete-btn:hover { color: var(--danger); }
+#checklist-items { list-style: none; padding: 0; }
+#checklist-items li { display: flex; align-items: center; gap: 0.7rem; background: var(--card); border: 1px solid var(--border); border-radius: 10px; padding: 0.7rem 0.9rem; margin-bottom: 0.5rem; }
+#checklist-items li.done span.desc { text-decoration: line-through; color: var(--text-light); }
+.empty-state { color: var(--text-light); font-style: italic; padding: 1rem 0; }
+#checklist-items li { flex-wrap: wrap; }
+#checklist-items .desc { flex: 1; min-width: 120px; }
+.check-thumb { width: 52px; height: 52px; object-fit: cover; border-radius: 8px; border: 1px solid var(--border); cursor: zoom-in; }
+.photo-btn, .photo-remove-btn { background: none; border: none; color: var(--primary); cursor: pointer; font-size: 0.85rem; font-weight: 500; padding: 0.2rem 0.3rem; }
+.photo-btn:hover, .photo-remove-btn:hover { text-decoration: underline; }
+#checklist-photo { margin: 0.4rem 0 0; }
+.history-thumb { width: 72px; height: 72px; object-fit: cover; border-radius: 8px; border: 1px solid var(--border); cursor: zoom-in; margin-top: 0.45rem; display: block; }
+.lightbox { position: fixed; inset: 0; background: rgba(0,0,0,0.8); display: flex; align-items: center; justify-content: center; z-index: 100; cursor: zoom-out; padding: 1rem; }
+.lightbox img { max-width: 100%; max-height: 100%; border-radius: 10px; }
+
+#sync-status { position: fixed; right: 12px; bottom: 12px; z-index: 50; padding: 6px 12px; border-radius: 999px; font-size: 0.8rem; background: var(--card); border: 1px solid var(--border); color: var(--text-light); box-shadow: 0 2px 8px rgba(0,0,0,0.12); }
+#sync-status.ok { color: var(--ok); }
+#sync-status.error { color: var(--danger); border-color: var(--danger); }
+#migrate-bar { position: fixed; left: 50%; transform: translateX(-50%); bottom: 56px; z-index: 50; display: flex; gap: 10px; align-items: center; flex-wrap: wrap; justify-content: center; max-width: 92vw; padding: 10px 14px; border-radius: 12px; background: var(--card); border: 1px solid var(--primary); box-shadow: 0 4px 16px rgba(0,0,0,0.2); font-size: 0.9rem; }
+#migrate-bar button { background: var(--primary); color: #fff; border: 0; border-radius: 8px; padding: 6px 12px; cursor: pointer; }
+#migrate-bar button:disabled { opacity: 0.6; cursor: default; }
+</style>
+</head>
+<body>
+  <header>
+    <h1> Creating a fast and user-friendly car maintenance tracker</h1>
+    <nav>
+      <button class="tab-btn active" data-tab="vehicles">My Vehicles</button>
+      <button class="tab-btn" data-tab="checklist">Checklist</button>
+    </nav>
+  </header>
+
+  <main>
+    <section id="tab-vehicles" class="tab active">
+      <div id="vehicle-list-view">
+        <div class="section-header">
+          <h2>Your Vehicles</h2>
+          <button id="show-add-vehicle-btn" class="btn-primary">+ Add Vehicle</button>
+        </div>
+        <div id="add-vehicle-form" class="card form hidden">
+          <h3>New Vehicle</h3>
+          <input type="text" id="veh-name" placeholder="Nickname (e.g. My Civic)">
+          <div class="form-row">
+            <input type="text" id="veh-make" placeholder="Make">
+            <input type="text" id="veh-model" placeholder="Model">
+            <input type="number" id="veh-year" placeholder="Year">
+          </div>
+          <input type="number" id="veh-mileage" placeholder="Current mileage">
+          <label class="field-label">Photo (optional, up to 10 MB)</label>
+          <input type="file" id="veh-photo" accept="image/*">
+          <div class="form-actions">
+            <button id="save-vehicle-btn" class="btn-primary">Save</button>
+            <button id="cancel-vehicle-btn" class="btn-secondary">Cancel</button>
+          </div>
+        </div>
+        <div id="vehicle-cards" class="card-grid"></div>
+      </div>
+
+      <div id="vehicle-detail-view" class="hidden">
+        <button id="back-to-vehicles-btn" class="btn-link">&larr; Back to vehicles</button>
+        <div class="detail-header">
+          <img id="detail-vehicle-photo" class="vehicle-photo hidden" alt="Vehicle photo">
+          <div id="detail-vehicle-photo-placeholder" class="vehicle-photo-placeholder">🚗</div>
+          <div class="detail-header-info">
+            <div class="section-header">
+              <h2 id="detail-vehicle-name"></h2>
+              <div>
+                <span id="detail-vehicle-mileage" class="mileage-badge"></span>
+                <button id="edit-mileage-btn" class="btn-secondary">Update Mileage</button>
+              </div>
+            </div>
+            <div class="form-actions">
+              <button id="change-photo-btn" class="btn-secondary small">Change Photo</button>
+              <button id="remove-photo-btn" class="btn-secondary small hidden">Remove Photo</button>
+              <input type="file" id="detail-photo-input" accept="image/*" class="hidden">
+            </div>
+          </div>
+        </div>
+
+        <div class="detail-columns">
+          <div class="detail-col">
+            <div class="car-info">
+              <div class="section-header">
+                <h3>Car Info</h3>
+                <button id="edit-info-btn" class="btn-secondary small">Edit</button>
+              </div>
+              <dl id="car-info-view" class="info-list"></dl>
+              <div id="car-info-form" class="form hidden">
+                <label class="field-label">VIN (17 characters)</label>
+                <input type="text" id="info-vin" maxlength="17" autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="17 letters and numbers">
+                <div class="form-row">
+                  <div>
+                    <label class="field-label">Tire size</label>
+                    <input type="text" id="info-tire" placeholder="e.g. 215/55R17">
+                  </div>
+                  <div>
+                    <label class="field-label">Oil type</label>
+                    <input type="text" id="info-oil" placeholder="e.g. 0W-20 synthetic">
+                  </div>
+                </div>
+                <textarea id="info-notes" placeholder="Part numbers or notes (optional)"></textarea>
+                <div class="form-actions">
+                  <button id="save-info-btn" class="btn-primary small">Save</button>
+                  <button id="cancel-info-btn" class="btn-secondary small">Cancel</button>
+                </div>
+              </div>
+              <div class="recall-row">
+                <button id="check-recalls-btn" class="btn-secondary small">Check recalls</button>
+                <span id="recall-msg" class="recall-msg"></span>
+              </div>
+            </div>
+            <div class="section-header">
+              <h3>Upcoming Maintenance</h3>
+              <button id="manage-types-btn" class="btn-secondary small">Manage tasks</button>
+            </div>
+            <div id="types-panel" class="card form hidden">
+              <label class="field-label">Add your own maintenance task</label>
+              <div class="form-row">
+                <input type="text" id="type-name" placeholder="Task name (e.g. Cabin Air Filter)">
+                <input type="number" id="type-interval" min="1" placeholder="Every how many miles?">
+              </div>
+              <div class="form-actions">
+                <button id="add-type-btn" class="btn-primary small">Add task</button>
+              </div>
+              <label class="field-label" style="margin-top:0.8rem">Your tasks (applies to all vehicles)</label>
+              <div id="types-list"></div>
+            </div>
+            <div id="upcoming-list"></div>
+          </div>
+          <div class="detail-col">
+            <div class="section-header">
+              <h3>Maintenance History</h3>
+              <div class="form-actions">
+                <button id="print-history-btn" class="btn-secondary small">🖨 Print history</button>
+                <button id="show-add-record-btn" class="btn-primary small">+ Log Maintenance</button>
+              </div>
+            </div>
+            <div id="add-record-form" class="card form hidden">
+              <select id="record-type"></select>
+              <input type="text" id="record-custom-name" placeholder="Custom task name (if 'Other')" class="hidden">
+              <div class="form-row">
+                <input type="date" id="record-date">
+                <input type="number" id="record-mileage" placeholder="Mileage at service">
+              </div>
+              <textarea id="record-notes" placeholder="Notes (optional)"></textarea>
+              <label class="field-label">Photo of the work (optional, up to 10 MB)</label>
+              <input type="file" id="record-photo" accept="image/*">
+              <div class="form-actions">
+                <button id="save-record-btn" class="btn-primary">Save</button>
+                <button id="cancel-record-btn" class="btn-secondary">Cancel</button>
+              </div>
+            </div>
+            <div id="history-list"></div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section id="tab-checklist" class="tab">
+      <div class="section-header"><h2>Checklist</h2></div>
+      <div class="card form">
+        <div class="form-row">
+          <input type="text" id="checklist-input" placeholder="Add a task (e.g. Check tire pressure)">
+          <button id="add-checklist-btn" class="btn-primary">Add</button>
+        </div>
+        <label class="field-label" style="margin-top:0.6rem">Photo (optional, up to 10 MB)</label>
+        <input type="file" id="checklist-photo" accept="image/*">
+      </div>
+      <ul id="checklist-items"></ul>
+    </section>
+  </main>
+
+  <div id="sync-status"></div>
+  <div id="migrate-bar" class="hidden"><span id="migrate-msg">Found tracker data saved on this computer.</span><button id="migrate-btn">Upload it to the cloud</button></div>
+  <div id="print-view"></div>
+
+<script>
+// ---- Cloud storage (Supabase) ----
+// Paste your own values from Supabase: Project Settings > API
+const SUPABASE_URL = "https://bulxcpjvemjgnmhejipl.supabase.co";      // e.g. https://abcdxyz.supabase.co
+const SUPABASE_ANON_KEY = "sb_publishable_2aA1pBTbPyoGZBKB9kIavg_f7qkrewy";    // the "anon public" key
+
+const BASE_URL = SUPABASE_URL.replace(/\/+$/, "");
+const CONFIGURED = BASE_URL.startsWith("https://") && !SUPABASE_ANON_KEY.startsWith("PASTE");
+const REST = BASE_URL + "/rest/v1/tracker_state";
+const STORAGE = BASE_URL + "/storage/v1/object";
+const BUCKET = "photos";
+const LEGACY_KEY = "car-maintenance-tracker-data-v1"; // where the old browser-only version saved
+const authHeaders = SUPABASE_ANON_KEY.startsWith("sb_")
+  ? { apikey: SUPABASE_ANON_KEY }
+  : { apikey: SUPABASE_ANON_KEY, Authorization: "Bearer " + SUPABASE_ANON_KEY };
+const DEFAULT_TYPES = [
+  { id: 1, name: "Oil Change", interval_miles: 5000 },
+  { id: 2, name: "Tire Rotation", interval_miles: 6000 },
+  { id: 3, name: "Air Filter", interval_miles: 15000 },
+  { id: 4, name: "Brake Pads", interval_miles: 25000 },
+  { id: 5, name: "Transmission Fluid", interval_miles: 30000 },
+  { id: 6, name: "Coolant Flush", interval_miles: 30000 },
+  { id: 7, name: "Spark Plugs", interval_miles: 30000 },
+  { id: 8, name: "Battery Check", interval_miles: 20000 },
+];
+
+// All records live in this one object. It is loaded from the cloud when the page opens.
+const data = {
+  nextVehicleId: 1, nextRecordId: 1, nextChecklistId: 1, nextTypeId: 1,
+  vehicles: [], records: [], checklist: [], types: [],
+};
+const maintenanceTypes = data.types;
+const vehicles = data.vehicles;
+const records = data.records;
+const checklist = data.checklist;
+
+// Replaces the contents of `data` in place (the arrays above keep their identity).
+function applyData(src) {
+  src = src || {};
+  ["vehicles", "records", "checklist"].forEach(k => data[k].splice(0, data[k].length, ...(src[k] || [])));
+  const types = Array.isArray(src.types) ? src.types : DEFAULT_TYPES.map(t => ({ ...t }));
+  data.types.splice(0, data.types.length, ...types);
+  data.nextVehicleId = src.nextVehicleId || 1;
+  data.nextRecordId = src.nextRecordId || 1;
+  data.nextChecklistId = src.nextChecklistId || 1;
+  data.nextTypeId = src.nextTypeId || Math.max(0, ...data.types.map(t => t.id)) + 1;
+}
+
+// ---- Save status pill ----
+function setStatus(kind, text) {
+  const el = document.getElementById("sync-status");
+  el.className = kind;
+  el.textContent = text;
+}
+
+// ---- Load / save through Supabase ----
+let canSave = false;   // stays false if loading failed, so a failed load can never overwrite your data
+let cloudRev = 0;      // version of the saved copy; used to catch edits made on another computer
+let dirty = false, saving = false, saveTimer = null;
+
+async function cloudLoad() {
+  const res = await fetch(`${REST}?id=eq.main&select=data,rev`, { headers: authHeaders });
+  if (!res.ok) throw new Error("Load failed: " + res.status + " " + await res.text());
+  const rows = await res.json();
+  if (rows.length) { cloudRev = rows[0].rev; applyData(rows[0].data); }
+  else { cloudRev = 0; applyData(null); }
+  canSave = true;
+}
+
+function saveData() {
+  if (!canSave) {
+    setStatus("error", "⚠️ Not saved. Refresh the page.");
+    alert("Your data hasn't loaded from the cloud, so this change can't be saved. Refresh the page and try again.");
+    return;
+  }
+  dirty = true;
+  setStatus("", "Saving…");
+  clearTimeout(saveTimer);
+  saveTimer = setTimeout(flushSave, 300);
+}
+
+function conflict() {
+  canSave = false;
+  alert("This tracker was changed on another computer. The page will reload with the latest saved data.");
+  location.reload();
+}
+
+async function flushSave() {
+  if (saving) return false;
+  saving = true;
+  try {
+    while (dirty) {
+      dirty = false;
+      const body = JSON.parse(JSON.stringify(data));
+      const nextRev = cloudRev + 1;
+      if (cloudRev === 0) {
+        const res = await fetch(REST, {
+          method: "POST",
+          headers: { ...authHeaders, "Content-Type": "application/json", Prefer: "return=minimal" },
+          body: JSON.stringify({ id: "main", rev: 1, data: body }),
+        });
+        if (res.status === 409) { conflict(); return false; }
+        if (!res.ok) throw new Error(res.status + " " + await res.text());
+      } else {
+        const res = await fetch(`${REST}?id=eq.main&rev=eq.${cloudRev}`, {
+          method: "PATCH",
+          headers: { ...authHeaders, "Content-Type": "application/json", Prefer: "return=representation" },
+          body: JSON.stringify({ rev: nextRev, data: body, updated_at: new Date().toISOString() }),
+        });
+        if (!res.ok) throw new Error(res.status + " " + await res.text());
+        const rows = await res.json();
+        if (!rows.length) { conflict(); return false; }
+      }
+      cloudRev = nextRev;
+    }
+    setStatus("ok", "☁️ Saved");
+    return true;
+  } catch (e) {
+    console.error(e);
+    dirty = true;
+    setStatus("error", "⚠️ Couldn't save. Retrying…");
+    setTimeout(flushSave, 5000);
+    return false;
+  } finally {
+    saving = false;
+  }
+}
+window.addEventListener("beforeunload", e => { if (dirty || saving) { e.preventDefault(); e.returnValue = ""; } });
+
+const state = { currentVehicleId: null };
+
+// ---------- Tabs ----------
+document.querySelectorAll(".tab-btn").forEach(btn => {
+  btn.addEventListener("click", () => {
+    document.querySelectorAll(".tab-btn").forEach(b => b.classList.remove("active"));
+    document.querySelectorAll(".tab").forEach(t => t.classList.remove("active"));
+    btn.classList.add("active");
+    document.getElementById(`tab-${btn.dataset.tab}`).classList.add("active");
+  });
+});
+
+function escapeHtml(str) {
+  const div = document.createElement("div");
+  div.textContent = str ?? "";
+  return div.innerHTML;
+}
+
+// ---------- Vehicle list ----------
+function renderVehicleCards() {
+  const container = document.getElementById("vehicle-cards");
+  container.innerHTML = "";
+  if (vehicles.length === 0) {
+    container.innerHTML = '<p class="empty-state">No vehicles yet. Add one to start tracking maintenance.</p>';
+    return;
+  }
+  vehicles.forEach(v => {
+    const card = document.createElement("div");
+    card.className = "vehicle-card";
+    card.innerHTML = `
+      <img class="vehicle-card-photo hidden" alt="${escapeHtml(v.name)}">
+      <div class="vehicle-card-photo-placeholder">🚗</div>
+      <h3>${escapeHtml(v.name)}</h3>
+      <p>${escapeHtml([v.year, v.make, v.model].filter(Boolean).join(" "))}</p>
+      <p>${v.current_mileage.toLocaleString()} miles</p>
+    `;
+    if (v.has_photo) {
+      photoUrl("veh-" + v.id).then(url => {
+        if (!url) return;
+        const img = card.querySelector(".vehicle-card-photo");
+        img.src = url;
+        img.classList.remove("hidden");
+        card.querySelector(".vehicle-card-photo-placeholder").classList.add("hidden");
+      });
+    }
+    card.addEventListener("click", () => openVehicleDetail(v.id));
+    container.appendChild(card);
+  });
+}
+
+document.getElementById("show-add-vehicle-btn").addEventListener("click", () => {
+  document.getElementById("add-vehicle-form").classList.remove("hidden");
+});
+document.getElementById("cancel-vehicle-btn").addEventListener("click", () => {
+  document.getElementById("add-vehicle-form").classList.add("hidden");
+});
+document.getElementById("save-vehicle-btn").addEventListener("click", async () => {
+  const name = document.getElementById("veh-name").value.trim();
+  if (!name) { alert("Please enter a nickname for the vehicle."); return; }
+  const newVehicle = {
+    id: data.nextVehicleId,
+    name,
+    make: document.getElementById("veh-make").value.trim(),
+    model: document.getElementById("veh-model").value.trim(),
+    year: parseInt(document.getElementById("veh-year").value) || null,
+    current_mileage: parseInt(document.getElementById("veh-mileage").value) || 0,
+    has_photo: false,
+  };
+  const photoFile = document.getElementById("veh-photo").files[0];
+  if (photoFile) {
+    if (!(await storePhoto("veh-" + newVehicle.id, photoFile))) { document.getElementById("veh-photo").value = ""; return; }
+    newVehicle.has_photo = true;
+  }
+  data.nextVehicleId++;
+  vehicles.push(newVehicle);
+  saveData();
+  ["veh-name", "veh-make", "veh-model", "veh-year", "veh-mileage", "veh-photo"].forEach(id => document.getElementById(id).value = "");
+  document.getElementById("add-vehicle-form").classList.add("hidden");
+  renderVehicleCards();
+});
+
+// ---------- Vehicle detail ----------
+function openVehicleDetail(vehicleId) {
+  state.currentVehicleId = vehicleId;
+  document.getElementById("car-info-form").classList.add("hidden");
+  document.getElementById("recall-msg").textContent = "";
+  document.getElementById("vehicle-list-view").classList.add("hidden");
+  document.getElementById("vehicle-detail-view").classList.remove("hidden");
+  refreshVehicleDetail();
+}
+
+document.getElementById("back-to-vehicles-btn").addEventListener("click", () => {
+  document.getElementById("vehicle-detail-view").classList.add("hidden");
+  document.getElementById("vehicle-list-view").classList.remove("hidden");
+  state.currentVehicleId = null;
+  renderVehicleCards();
+});
+
+async function renderDetailPhoto(vehicle) {
+  const img = document.getElementById("detail-vehicle-photo");
+  const placeholder = document.getElementById("detail-vehicle-photo-placeholder");
+  const removeBtn = document.getElementById("remove-photo-btn");
+  img.classList.add("hidden");
+  placeholder.classList.remove("hidden");
+  removeBtn.classList.toggle("hidden", !vehicle.has_photo);
+  if (!vehicle.has_photo) return;
+  const url = await photoUrl("veh-" + vehicle.id);
+  if (url && state.currentVehicleId === vehicle.id) {
+    img.src = url;
+    img.classList.remove("hidden");
+    placeholder.classList.add("hidden");
+  }
+}
+
+document.getElementById("change-photo-btn").addEventListener("click", () => {
+  document.getElementById("detail-photo-input").click();
+});
+document.getElementById("detail-photo-input").addEventListener("change", async e => {
+  const file = e.target.files[0];
+  if (!file) return;
+  const vehicle = vehicles.find(v => v.id === state.currentVehicleId);
+  if (await storePhoto("veh-" + vehicle.id, file)) {
+    vehicle.has_photo = true;
+    saveData();
+    refreshVehicleDetail();
+  }
+  e.target.value = "";
+});
+document.getElementById("remove-photo-btn").addEventListener("click", async () => {
+  const vehicle = vehicles.find(v => v.id === state.currentVehicleId);
+  await photoDelete("veh-" + vehicle.id);
+  vehicle.has_photo = false;
+  saveData();
+  refreshVehicleDetail();
+});
+
+function computeUpcoming(vehicleId) {
+  const vehicle = vehicles.find(v => v.id === vehicleId);
+  return maintenanceTypes.map(t => {
+    const vehicleRecords = records.filter(r => r.vehicle_id === vehicleId && r.type_id === t.id);
+    const lastMileage = vehicleRecords.length ? Math.max(...vehicleRecords.map(r => r.mileage)) : 0;
+    const dueAt = lastMileage + t.interval_miles;
+    const milesRemaining = dueAt - vehicle.current_mileage;
+    let status = "ok";
+    if (milesRemaining <= 0) status = "overdue";
+    else if (milesRemaining <= 500) status = "due_soon";
+    return { ...t, last_mileage: lastMileage, due_at: dueAt, miles_remaining: milesRemaining, status };
+  }).sort((a, b) => a.miles_remaining - b.miles_remaining);
+}
+
+function refreshVehicleDetail() {
+  const vehicle = vehicles.find(v => v.id === state.currentVehicleId);
+  document.getElementById("detail-vehicle-name").textContent = vehicle.name;
+  document.getElementById("detail-vehicle-mileage").textContent = `${vehicle.current_mileage.toLocaleString()} mi`;
+  renderDetailPhoto(vehicle);
+  renderCarInfo(vehicle);
+
+  renderTypeManager();
+  const upcoming = computeUpcoming(vehicle.id);
+  const upcomingContainer = document.getElementById("upcoming-list");
+  upcomingContainer.innerHTML = "";
+  const statusLabel = { overdue: "Overdue", due_soon: "Due Soon", ok: "OK" };
+  upcoming.forEach(item => {
+    const div = document.createElement("div");
+    div.className = `upcoming-item status-${item.status}`;
+    const remainingText = item.miles_remaining <= 0
+      ? `${Math.abs(item.miles_remaining).toLocaleString()} mi overdue`
+      : `due in ${item.miles_remaining.toLocaleString()} mi`;
+    div.innerHTML = `
+      <div>
+        <div class="name">${escapeHtml(item.name)}</div>
+        <div class="meta">${remainingText} &middot; every ${item.interval_miles.toLocaleString()} mi</div>
+      </div>
+      <span class="status-pill">${statusLabel[item.status]}</span>
+    `;
+    upcomingContainer.appendChild(div);
+  });
+
+  const history = records.filter(r => r.vehicle_id === vehicle.id).sort((a, b) => b.mileage - a.mileage);
+  const historyContainer = document.getElementById("history-list");
+  historyContainer.innerHTML = "";
+  if (history.length === 0) {
+    historyContainer.innerHTML = '<p class="empty-state">No maintenance logged yet.</p>';
+  } else {
+    history.forEach(r => {
+      const typeName = maintenanceTypes.find(t => t.id === r.type_id)?.name;
+      const div = document.createElement("div");
+      div.className = "history-item";
+      div.innerHTML = `
+        <div class="info">
+          <div class="task">${escapeHtml(typeName || r.custom_name || "Maintenance")}</div>
+          <div class="meta">${r.date_performed} &middot; ${r.mileage.toLocaleString()} mi</div>
+          ${r.notes ? `<div class="notes">${escapeHtml(r.notes)}</div>` : ""}
+          <img class="history-thumb hidden" alt="Photo of the work">
+        </div>
+        <button class="delete-btn" data-id="${r.id}">Delete</button>
+      `;
+      div.querySelector(".delete-btn").addEventListener("click", () => {
+        const idx = records.findIndex(rec => rec.id === r.id);
+        if (idx > -1) records.splice(idx, 1);
+        if (r.has_photo) photoDelete("rec-" + r.id);
+        saveData();
+        refreshVehicleDetail();
+      });
+      if (r.has_photo) {
+        photoUrl("rec-" + r.id).then(url => {
+          if (!url) return;
+          const thumb = div.querySelector(".history-thumb");
+          thumb.src = url;
+          thumb.classList.remove("hidden");
+          thumb.addEventListener("click", () => openLightbox(url));
+        });
+      }
+      historyContainer.appendChild(div);
+    });
+  }
+
+  const select = document.getElementById("record-type");
+  select.innerHTML = "";
+  maintenanceTypes.forEach(t => {
+    const opt = document.createElement("option");
+    opt.value = t.id;
+    opt.textContent = t.name;
+    select.appendChild(opt);
+  });
+  const otherOpt = document.createElement("option");
+  otherOpt.value = "other";
+  otherOpt.textContent = "Other (custom)";
+  select.appendChild(otherOpt);
+}
+
+document.getElementById("record-type").addEventListener("change", e => {
+  document.getElementById("record-custom-name").classList.toggle("hidden", e.target.value !== "other");
+});
+document.getElementById("show-add-record-btn").addEventListener("click", () => {
+  document.getElementById("add-record-form").classList.remove("hidden");
+});
+document.getElementById("cancel-record-btn").addEventListener("click", () => {
+  document.getElementById("record-photo").value = "";
+  document.getElementById("add-record-form").classList.add("hidden");
+});
+document.getElementById("save-record-btn").addEventListener("click", async () => {
+  const typeSelect = document.getElementById("record-type");
+  const isOther = typeSelect.value === "other";
+  const mileage = parseInt(document.getElementById("record-mileage").value);
+  const date = document.getElementById("record-date").value;
+  if (!date || isNaN(mileage)) { alert("Please enter a date and mileage."); return; }
+  if (isOther && !document.getElementById("record-custom-name").value.trim()) { alert("Please enter a custom task name."); return; }
+
+  const recordId = data.nextRecordId;
+  let hasPhoto = false;
+  const photoFile = document.getElementById("record-photo").files[0];
+  if (photoFile) {
+    if (!(await storePhoto("rec-" + recordId, photoFile))) { document.getElementById("record-photo").value = ""; return; }
+    hasPhoto = true;
+  }
+  data.nextRecordId++;
+  records.push({
+    id: recordId,
+    vehicle_id: state.currentVehicleId,
+    type_id: isOther ? null : parseInt(typeSelect.value),
+    custom_name: isOther ? document.getElementById("record-custom-name").value.trim() : null,
+    date_performed: date,
+    mileage,
+    notes: document.getElementById("record-notes").value.trim(),
+    has_photo: hasPhoto,
+  });
+  const vehicle = vehicles.find(v => v.id === state.currentVehicleId);
+  if (mileage > vehicle.current_mileage) vehicle.current_mileage = mileage;
+
+  saveData();
+  ["record-mileage", "record-date", "record-notes", "record-custom-name", "record-photo"].forEach(id => document.getElementById(id).value = "");
+  document.getElementById("add-record-form").classList.add("hidden");
+  refreshVehicleDetail();
+});
+
+document.getElementById("edit-mileage-btn").addEventListener("click", () => {
+  const vehicle = vehicles.find(v => v.id === state.currentVehicleId);
+  const newMileage = prompt("Update current mileage:", vehicle.current_mileage);
+  if (newMileage === null) return;
+  const parsed = parseInt(newMileage);
+  if (isNaN(parsed)) { alert("Please enter a valid number."); return; }
+  vehicle.current_mileage = parsed;
+  saveData();
+  refreshVehicleDetail();
+});
+
+// ---------- Custom maintenance tasks (add / edit / delete) ----------
+function renderTypeManager() {
+  const list = document.getElementById("types-list");
+  list.innerHTML = "";
+  maintenanceTypes.forEach(t => {
+    const row = document.createElement("div");
+    row.className = "type-row";
+    row.innerHTML = `
+      <div>
+        <div>${escapeHtml(t.name)}</div>
+        <div class="type-meta">every ${t.interval_miles.toLocaleString()} mi</div>
+      </div>
+      <div class="type-actions">
+        <button class="edit-btn">Edit</button>
+        <button class="delete-btn">Delete</button>
+      </div>`;
+    row.querySelector(".edit-btn").addEventListener("click", () => {
+      const name = prompt("Task name:", t.name);
+      if (name === null) return;
+      const miles = prompt("Repeat every how many miles?", t.interval_miles);
+      if (miles === null) return;
+      const parsed = parseInt(miles);
+      if (!name.trim() || isNaN(parsed) || parsed <= 0) { alert("Please enter a name and a mileage greater than 0."); return; }
+      t.name = name.trim();
+      t.interval_miles = parsed;
+      saveData();
+      refreshVehicleDetail();
+    });
+    row.querySelector(".delete-btn").addEventListener("click", () => {
+      if (!confirm(`Delete "${t.name}"? Past history entries for it will be kept.`)) return;
+      // keep old history readable by turning the type's name into a custom name
+      records.forEach(r => { if (r.type_id === t.id) { r.custom_name = t.name; r.type_id = null; } });
+      maintenanceTypes.splice(maintenanceTypes.indexOf(t), 1);
+      saveData();
+      refreshVehicleDetail();
+    });
+    list.appendChild(row);
+  });
+}
+
+document.getElementById("manage-types-btn").addEventListener("click", () => {
+  document.getElementById("types-panel").classList.toggle("hidden");
+});
+document.getElementById("add-type-btn").addEventListener("click", () => {
+  const nameEl = document.getElementById("type-name");
+  const intervalEl = document.getElementById("type-interval");
+  const name = nameEl.value.trim();
+  const miles = parseInt(intervalEl.value);
+  if (!name || isNaN(miles) || miles <= 0) { alert("Please enter a task name and a mileage interval greater than 0."); return; }
+  if (maintenanceTypes.some(t => t.name.toLowerCase() === name.toLowerCase())) { alert("You already have a task with that name."); return; }
+  maintenanceTypes.push({ id: data.nextTypeId++, name, interval_miles: miles });
+  nameEl.value = "";
+  intervalEl.value = "";
+  saveData();
+  refreshVehicleDetail();
+});
+
+// ---------- Car info (VIN, tire size, oil type) ----------
+const VIN_PATTERN = /^[A-HJ-NPR-Z0-9]{17}$/; // VINs never use the letters I, O, or Q
+
+function currentVehicle() { return vehicles.find(v => v.id === state.currentVehicleId); }
+
+function renderCarInfo(vehicle) {
+  const info = vehicle.info || {};
+  const rows = [["VIN", info.vin, "vin"], ["Tire size", info.tire_size, ""], ["Oil type", info.oil_type, ""], ["Notes", info.notes, ""]]
+    .filter(r => r[1]);
+  const view = document.getElementById("car-info-view");
+  if (rows.length === 0) {
+    view.innerHTML = '<p class="empty-state">Add your VIN, tire size, and oil type for quick reference.</p>';
+  } else {
+    view.innerHTML = rows.map(r => `<dt>${r[0]}</dt><dd class="${r[2]}">${escapeHtml(r[1])}</dd>`).join("");
+  }
+  const recallBtn = document.getElementById("check-recalls-btn");
+  const hasVin = VIN_PATTERN.test(info.vin || "");
+  recallBtn.disabled = !hasVin;
+  recallBtn.title = hasVin ? "" : "Add a valid 17-character VIN first";
+}
+
+document.getElementById("edit-info-btn").addEventListener("click", () => {
+  const info = currentVehicle().info || {};
+  document.getElementById("info-vin").value = info.vin || "";
+  document.getElementById("info-tire").value = info.tire_size || "";
+  document.getElementById("info-oil").value = info.oil_type || "";
+  document.getElementById("info-notes").value = info.notes || "";
+  document.getElementById("car-info-form").classList.remove("hidden");
+});
+document.getElementById("cancel-info-btn").addEventListener("click", () => {
+  document.getElementById("car-info-form").classList.add("hidden");
+});
+document.getElementById("save-info-btn").addEventListener("click", () => {
+  const vin = document.getElementById("info-vin").value.replace(/\s+/g, "").toUpperCase();
+  if (vin && !VIN_PATTERN.test(vin)) {
+    alert("A VIN is exactly 17 letters and numbers (the letters I, O, and Q are never used).");
+    return;
+  }
+  const vehicle = currentVehicle();
+  vehicle.info = {
+    vin,
+    tire_size: document.getElementById("info-tire").value.trim(),
+    oil_type: document.getElementById("info-oil").value.trim(),
+    notes: document.getElementById("info-notes").value.trim(),
+  };
+  saveData();
+  document.getElementById("car-info-form").classList.add("hidden");
+  document.getElementById("recall-msg").textContent = "";
+  renderCarInfo(vehicle);
+});
+
+async function copyText(text) {
+  try {
+    await navigator.clipboard.writeText(text);
+    return true;
+  } catch (e) {
+    try { // older fallback for pages opened straight from a file
+      const ta = document.createElement("textarea");
+      ta.value = text;
+      document.body.appendChild(ta);
+      ta.select();
+      const ok = document.execCommand("copy");
+      ta.remove();
+      return ok;
+    } catch (e2) { return false; }
+  }
+}
+document.getElementById("check-recalls-btn").addEventListener("click", async () => {
+  const vin = (currentVehicle().info || {}).vin;
+  if (!vin) return;
+  const copied = await copyText(vin);
+  document.getElementById("recall-msg").textContent = copied
+    ? "VIN copied. Paste it into the NHTSA page that just opened."
+    : `Copy your VIN from above: ${vin}`;
+  window.open("https://www.nhtsa.gov/recalls", "_blank", "noopener");
+});
+
+// ---------- Printable service history ----------
+let printUrls = [];
+
+function formatPrintDate(iso) {
+  const d = new Date(iso + "T00:00:00");
+  return isNaN(d) ? (iso || "") : d.toLocaleDateString(undefined, { year: "numeric", month: "short", day: "numeric" });
+}
+
+document.getElementById("print-history-btn").addEventListener("click", async () => {
+  const vehicle = currentVehicle();
+  const list = records
+    .filter(r => r.vehicle_id === vehicle.id)
+    .sort((a, b) => (b.date_performed || "").localeCompare(a.date_performed || "") || b.mileage - a.mileage);
+  if (list.length === 0) { alert("There is no maintenance logged for this vehicle yet."); return; }
+
+  const btn = document.getElementById("print-history-btn");
+  const label = btn.textContent;
+  btn.disabled = true;
+  btn.textContent = "Preparing…";
+  try {
+    const urls = await Promise.all(list.map(r => r.has_photo ? photoUrl("rec-" + r.id) : null));
+    printUrls = urls.filter(Boolean);
+    const info = vehicle.info || {};
+    const subtitle = [vehicle.year, vehicle.make, vehicle.model].filter(Boolean).join(" ");
+    const infoLines = [
+      `<div><strong>Current mileage:</strong> ${vehicle.current_mileage.toLocaleString()} mi</div>`,
+      info.vin ? `<div><strong>VIN:</strong> <span class="vin">${escapeHtml(info.vin)}</span></div>` : "",
+      info.tire_size ? `<div><strong>Tire size:</strong> ${escapeHtml(info.tire_size)}</div>` : "",
+      info.oil_type ? `<div><strong>Oil type:</strong> ${escapeHtml(info.oil_type)}</div>` : "",
+    ].join("");
+    const entries = list.map((r, i) => {
+      const typeName = maintenanceTypes.find(t => t.id === r.type_id)?.name;
+      return `<div class="print-entry">
+        <div>
+          <div class="task">${escapeHtml(typeName || r.custom_name || "Maintenance")}</div>
+          <div class="meta">${escapeHtml(formatPrintDate(r.date_performed))} &middot; ${r.mileage.toLocaleString()} mi</div>
+          ${r.notes ? `<div class="notes">${escapeHtml(r.notes)}</div>` : ""}
+        </div>
+        ${urls[i] ? `<img src="${urls[i]}" alt="Photo of the work">` : ""}
+      </div>`;
+    }).join("");
+    const view = document.getElementById("print-view");
+    view.innerHTML = `
+      <h1>${escapeHtml(vehicle.name)}</h1>
+      ${subtitle ? `<p class="print-sub">${escapeHtml(subtitle)}</p>` : ""}
+      <div class="print-info">${infoLines}</div>
+      <h2>Service history (${list.length} ${list.length === 1 ? "entry" : "entries"})</h2>
+      ${entries}
+      <div class="print-footer">Printed ${escapeHtml(new Date().toLocaleDateString(undefined, { year: "numeric", month: "long", day: "numeric" }))} from the Car Maintenance Tracker</div>`;
+    // wait for photos to be ready so none print blank
+    await Promise.all([...view.querySelectorAll("img")].map(img => img.decode().catch(() => {})));
+    window.print();
+  } catch (e) {
+    console.error(e);
+    alert("Sorry, the printout could not be prepared.");
+  } finally {
+    btn.disabled = false;
+    btn.textContent = label;
+  }
+});
+window.addEventListener("afterprint", () => {
+  document.getElementById("print-view").innerHTML = "";
+  printUrls.forEach(u => URL.revokeObjectURL(u));
+  printUrls = [];
+});
+
+// ---------- Photos (Supabase Storage) ----------
+const MAX_PHOTO_MB = 10;
+const MAX_PHOTO_BYTES = MAX_PHOTO_MB * 1024 * 1024;
+const photoVer = {}; // changes when a photo is replaced, so the browser doesn't show an old copy
+
+async function photoPut(key, blob) {
+  const res = await fetch(`${STORAGE}/${BUCKET}/${encodeURIComponent(key)}`, {
+    method: "POST",
+    headers: { ...authHeaders, "x-upsert": "true", "Content-Type": blob.type || "image/jpeg" },
+    body: blob,
+  });
+  if (!res.ok) throw new Error(res.status + " " + await res.text());
+  photoVer[key] = Date.now();
+}
+async function photoDelete(key) {
+  try {
+    await fetch(`${STORAGE}/${BUCKET}/${encodeURIComponent(key)}`, { method: "DELETE", headers: authHeaders });
+  } catch (e) { console.error(e); }
+}
+async function photoUrl(key) {
+  return `${STORAGE}/public/${BUCKET}/${encodeURIComponent(key)}?v=${photoVer[key] || 0}`;
+}
+
+// ---- Old browser-only photo storage (read only; used once to move old photos to the cloud) ----
+function openLegacyPhotoDb() {
+  return new Promise((resolve, reject) => {
+    const req = indexedDB.open("car-tracker-photos", 1);
+    req.onupgradeneeded = () => req.result.createObjectStore("photos");
+    req.onsuccess = () => resolve(req.result);
+    req.onerror = () => reject(req.error);
+  });
+}
+async function legacyPhotoGet(key) {
+  try {
+    const db = await openLegacyPhotoDb();
+    return await new Promise((resolve, reject) => {
+      const req = db.transaction("photos").objectStore("photos").get(key);
+      req.onsuccess = () => resolve(req.result || null);
+      req.onerror = () => reject(req.error);
+    });
+  } catch (e) { console.error(e); return null; }
+}
+function dataUrlToBlob(u) {
+  const [head, b64] = u.split(",");
+  const mime = (head.match(/:(.*?);/) || [])[1] || "image/jpeg";
+  const bin = atob(b64);
+  const arr = new Uint8Array(bin.length);
+  for (let i = 0; i < bin.length; i++) arr[i] = bin.charCodeAt(i);
+  return new Blob([arr], { type: mime });
+}
+// Checks type + size, then saves the photo under `key`. Returns true on success.
+async function storePhoto(key, file) {
+  if (!file.type.startsWith("image/")) { alert("Please choose an image file."); return false; }
+  if (file.size > MAX_PHOTO_BYTES) {
+    alert(`That photo is ${(file.size / 1048576).toFixed(1)} MB. The limit is ${MAX_PHOTO_MB} MB.`);
+    return false;
+  }
+  try {
+    await photoPut(key, file);
+    return true;
+  } catch (e) {
+    console.error(e);
+    alert("Couldn't upload the photo. Check your internet connection and try again.");
+    return false;
+  }
+}
+function openLightbox(src) {
+  const box = document.createElement("div");
+  box.className = "lightbox";
+  box.innerHTML = `<img src="${src}" alt="Photo">`;
+  box.addEventListener("click", () => box.remove());
+  document.body.appendChild(box);
+}
+
+// ---------- Checklist ----------
+function renderChecklist() {
+  const list = document.getElementById("checklist-items");
+  list.innerHTML = "";
+  if (checklist.length === 0) {
+    list.innerHTML = '<p class="empty-state">No checklist items yet.</p>';
+    return;
+  }
+  checklist.forEach(item => {
+    const li = document.createElement("li");
+    if (item.is_done) li.classList.add("done");
+    li.innerHTML = `
+      <input type="checkbox" ${item.is_done ? "checked" : ""}>
+      <span class="desc">${escapeHtml(item.description)}</span>
+      <img class="check-thumb hidden" alt="Checklist photo">
+      <button class="photo-btn">${item.has_photo ? "Change photo" : "📷 Add photo"}</button>
+      <button class="photo-remove-btn ${item.has_photo ? "" : "hidden"}">Remove photo</button>
+      <button class="delete-btn">Delete</button>
+      <input type="file" accept="image/*" class="hidden">
+    `;
+    li.querySelector("input").addEventListener("change", e => {
+      item.is_done = e.target.checked;
+      saveData();
+      renderChecklist();
+    });
+    li.querySelector(".delete-btn").addEventListener("click", () => {
+      const idx = checklist.findIndex(c => c.id === item.id);
+      if (idx > -1) checklist.splice(idx, 1);
+      if (item.has_photo) photoDelete("chk-" + item.id);
+      saveData();
+      renderChecklist();
+    });
+    const fileInput = li.querySelector('input[type="file"]');
+    li.querySelector(".photo-btn").addEventListener("click", () => fileInput.click());
+    fileInput.addEventListener("change", async () => {
+      const file = fileInput.files[0];
+      if (!file) return;
+      if (await storePhoto("chk-" + item.id, file)) { item.has_photo = true; saveData(); renderChecklist(); }
+      else fileInput.value = "";
+    });
+    li.querySelector(".photo-remove-btn").addEventListener("click", async () => {
+      await photoDelete("chk-" + item.id);
+      item.has_photo = false;
+      saveData();
+      renderChecklist();
+    });
+    if (item.has_photo) {
+      const img = li.querySelector(".check-thumb");
+      photoUrl("chk-" + item.id).then(url => {
+        if (!url) return;
+        img.src = url;
+        img.classList.remove("hidden");
+        img.addEventListener("click", () => openLightbox(url));
+      });
+    }
+    list.appendChild(li);
+  });
+}
+document.getElementById("add-checklist-btn").addEventListener("click", async () => {
+  const input = document.getElementById("checklist-input");
+  const photoInput = document.getElementById("checklist-photo");
+  const description = input.value.trim();
+  if (!description) return;
+  const item = { id: data.nextChecklistId, description, is_done: false, has_photo: false };
+  const file = photoInput.files[0];
+  if (file) {
+    if (!(await storePhoto("chk-" + item.id, file))) { photoInput.value = ""; return; }
+    item.has_photo = true;
+  }
+  data.nextChecklistId++;
+  checklist.push(item);
+  saveData();
+  input.value = "";
+  photoInput.value = "";
+  renderChecklist();
+});
+document.getElementById("checklist-input").addEventListener("keydown", e => {
+  if (e.key === "Enter") document.getElementById("add-checklist-btn").click();
+});
+
+// ---------- Move old browser-only data to the cloud (one time) ----------
+function legacyData() {
+  try {
+    const raw = localStorage.getItem(LEGACY_KEY);
+    if (!raw) return null;
+    const d = JSON.parse(raw);
+    const has = (d.vehicles || []).length || (d.records || []).length || (d.checklist || []).length;
+    return has ? d : null;
+  } catch (e) { return null; }
+}
+
+document.getElementById("migrate-btn").addEventListener("click", async () => {
+  const old = legacyData();
+  if (!old || !canSave) return;
+  const btn = document.getElementById("migrate-btn");
+  const msg = document.getElementById("migrate-msg");
+  btn.disabled = true;
+  try {
+    applyData(old);
+    msg.textContent = "Uploading photos…";
+    for (const v of vehicles) {
+      if (v.photo_url) {
+        await photoPut("veh-" + v.id, dataUrlToBlob(v.photo_url));
+        v.has_photo = true; delete v.photo_url; delete v.photo_filename;
+      } else if (v.has_photo) {
+        const b = await legacyPhotoGet("veh-" + v.id);
+        if (b) await photoPut("veh-" + v.id, b); else v.has_photo = false;
+      }
+    }
+    for (const r of records) {
+      if (!r.has_photo) continue;
+      const b = await legacyPhotoGet("rec-" + r.id);
+      if (b) await photoPut("rec-" + r.id, b); else r.has_photo = false;
+    }
+    for (const c of checklist) {
+      if (!c.has_photo) continue;
+      const b = await legacyPhotoGet(c.id);
+      if (b) await photoPut("chk-" + c.id, b); else c.has_photo = false;
+    }
+    msg.textContent = "Saving data…";
+    dirty = true;
+    const ok = await flushSave();
+    if (!ok) throw new Error("save failed");
+    document.getElementById("migrate-bar").classList.add("hidden");
+    renderVehicleCards();
+    renderChecklist();
+    alert("Done! Your old data and photos are now in the cloud.");
+  } catch (e) {
+    console.error(e);
+    msg.textContent = "Upload failed. Check your connection and try again.";
+    btn.disabled = false;
+  }
+});
+
+// ---------- Init ----------
+async function init() {
+  if (!CONFIGURED) {
+    const note = '<p class="empty-state">Setup needed: paste your Supabase Project URL and anon key at the top of the script in index.html.</p>';
+    document.getElementById("vehicle-cards").innerHTML = note;
+    document.getElementById("checklist-items").innerHTML = note;
+    setStatus("error", "⚠️ Not connected");
+    return;
+  }
+  const loading = '<p class="empty-state">Loading your data…</p>';
+  document.getElementById("vehicle-cards").innerHTML = loading;
+  document.getElementById("checklist-items").innerHTML = loading;
+  setStatus("", "Loading…");
+  try {
+    await cloudLoad();
+  } catch (e) {
+    console.error(e);
+    const fail = '<p class="empty-state">Couldn\'t load your data. Check your internet connection and refresh the page.</p>';
+    document.getElementById("vehicle-cards").innerHTML = fail;
+    document.getElementById("checklist-items").innerHTML = fail;
+    setStatus("error", "⚠️ Couldn't load");
+    return;
+  }
+  setStatus("ok", "☁️ Connected");
+  renderVehicleCards();
+  renderChecklist();
+  if (cloudRev === 0 && legacyData()) document.getElementById("migrate-bar").classList.remove("hidden");
+}
+init();
+</script>
+</body>
+</html>
